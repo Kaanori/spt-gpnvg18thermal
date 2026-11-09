@@ -19,7 +19,7 @@ bug, please open an [issue](https://github.com/Kaanori/spt-gpnvg18thermal/issues
 
 ## Installation
 
-1. Download `GPNVG18Thermal-1.1.0.zip` from the [Releases](https://github.com/Kaanori/spt-gpnvg18thermal/releases) page.
+1. Download `GPNVG18Thermal-1.1.1.zip` from the [Releases](https://github.com/Kaanori/spt-gpnvg18thermal/releases) page.
 2. Extract it **into your SPT game folder** (the folder that contains `EscapeFromTarkov.exe`).
    The ZIP already has the right layout; the mod ends up in `SPT_Runtime/user/mods/GPNVG18Thermal/`.
    On Windows, make sure "Extract All" does not add an extra subfolder.
@@ -56,7 +56,7 @@ Press **F12** (BepInEx Configuration Manager), section **"GPNVG-18 Thermal - Mas
 | 7. Edge softness | 0.015 | Blur of the tube edges, 0 = hard. |
 | 8. Housing opacity | 1.0 | 1 = solid black, lower = the thermal image shines through. |
 
-The mask is generated at the screen's aspect ratio, so it always reaches the screen edges (16:9, 16:10, 21:9 …). It replaces the mask the game or BorkelRNVG would use, but only for these goggles and only for the head camera; the T-7 and thermal scopes are not touched. Settings are stored in `BepInEx/config/com.kaan.gpnvg18thermal.client.cfg`.
+The mask is generated at the screen's aspect ratio, so it always reaches the screen edges (16:9, 16:10, 21:9 …). It replaces the mask the game or BorkelRNVG would use, but only for these goggles and only for the head camera; the T-7 and thermal scopes are not touched. Settings are stored in `BepInEx/config/com.kaan.gpnvg18thermal.cfg` (up to 1.1.0: `com.kaan.gpnvg18thermal.client.cfg`, taken over automatically).
 
 Black bars or a strange housing in 1.0.0? That came from the BorkelRNVG night-vision mask: it is an overlay for Borkel's own night-vision renderer (only 30 % dark outside the housing) and does not fit a full-screen thermal image. 1.1.0 no longer uses it.
 
@@ -89,4 +89,4 @@ Bugs and questions: [GitHub issues](https://github.com/Kaanori/spt-gpnvg18therma
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/Kaanori/spt-gpnvg18thermal/blob/main/LICENSE).

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-11-09
+
+- Forge file verification: client GUID / server metadata aligned. The client
+  plugin now uses the registered GUID `com.kaan.gpnvg18thermal` (was
+  `com.kaan.gpnvg18thermal.client`), so its settings file is now
+  `BepInEx/config/com.kaan.gpnvg18thermal.cfg`. Your old settings are taken
+  over automatically on the first start; the old file is renamed to
+  `com.kaan.gpnvg18thermal.client.cfg.migrated`.
+
 ## 1.1.0 — 2026-11-03
 
 - New: GPNVG-18 housing mask, switchable and adjustable live in the F12 menu

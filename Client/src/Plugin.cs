@@ -20,6 +20,8 @@
 //  Seit 1.1.0 zeichnet das Plugin ausserdem die Gehaeuse-Maske selbst
 //  (an/aus und justierbar im F12-Menue) - siehe Maske.cs.
 // ---------------------------------------------------------------
+using System;
+using System.IO;
 using BepInEx;
 using EFT.InventoryLogic;
 using EFT.Visual;
@@ -27,14 +29,42 @@ using HarmonyLib;
 
 namespace GPNVG18ThermalClient
 {
-    [BepInPlugin("com.kaan.gpnvg18thermal.client", "GPNVG-18 Thermal (Client)", "1.1.0")]
+    // GUID = die auf der Forge registrierte (Forge-Dateipruefung verlangt sie
+    // exakt). Bis 1.1.0 hiess das Plugin "com.kaan.gpnvg18thermal.client" -
+    // daher heisst auch die cfg anders; AlteEinstellungenUebernehmen() holt sie.
+    [BepInPlugin(Guid, "GPNVG-18 Thermal (Client)", "1.1.1")]
     public class Plugin : BaseUnityPlugin
     {
+        public const string Guid = "com.kaan.gpnvg18thermal";
+        private const string AlteGuid = "com.kaan.gpnvg18thermal.client";
+
         private void Awake()
         {
+            AlteEinstellungenUebernehmen();
             Maske.Binden(Config, Logger);
             new Harmony("com.kaan.gpnvg18thermal.client").PatchAll(typeof(Plugin).Assembly);
             Logger.LogInfo("NightVisionDevice patch and housing mask active");
+        }
+
+        // Einmalig: gibt es die neue cfg noch nicht, aber die alte (bis 1.1.0),
+        // wird die alte uebernommen und danach in *.migrated umbenannt.
+        private void AlteEinstellungenUebernehmen()
+        {
+            try
+            {
+                string neu = Config.ConfigFilePath;
+                string alt = Path.Combine(Path.GetDirectoryName(neu), AlteGuid + ".cfg");
+                if (File.Exists(neu) || !File.Exists(alt))
+                    return;
+                File.Copy(alt, neu);
+                Config.Reload();
+                File.Move(alt, alt + ".migrated");
+                Logger.LogInfo("Settings taken over from " + AlteGuid + ".cfg");
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning("Could not take over the old settings: " + e.Message);
+            }
         }
     }
 

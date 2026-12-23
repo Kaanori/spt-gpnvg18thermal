@@ -1,35 +1,37 @@
 // ---------------------------------------------------------------
-//  GPNVG-18 Thermal - Gehaeuse-Maske (seit 1.1.0)
+//  GPNVG-18 Thermal - housing mask (since 1.1.0)
 //
-//  Wer die Maske zeichnet:
-//  Das Waermebild legt die Maske ueber die Spiel-Komponente
+//  Who draws the mask:
+//  Thermal lays the mask over the image via the game component
 //  BSG.CameraEffects.TextureMask (ThermalVision.SetMaterialProperties:
 //  TextureMask.Mask = MaskDescription.Mask, Size = MaskDescription.MaskSize).
-//  Die Spiel-Komponente kennt nur Textur, Groesse (_InvMaskSize) und
-//  Seitenverhaeltnis (_InvAspect = Hoehe/Breite der Textur,
-//  _CameraAspect) - keinen Versatz, keinen Roehrenabstand.
-//  BorkelRNVG tauscht beim Waermebild nur die Textur aus
-//  (ThermalVisionSetMaterialPatch: mask.png aus Assets/Thermal/<name>/);
-//  seine config.json kennt fuer Waermebild keine Masken-Werte.
+//  The game component only knows texture, size (_InvMaskSize) and
+//  aspect ratio (_InvAspect = height/width of the texture,
+//  _CameraAspect) - no offset, no tube spacing.
+//  BorkelRNVG only swaps the texture for thermal
+//  (ThermalVisionSetMaterialPatch: mask.png from Assets/Thermal/<name>/);
+//  its config.json knows no mask values for thermal.
 //
-//  Warum die alte GPNVG-Maske als Balken erschien:
-//  Die mask.png aus BorkelRNVG/NVG/gpnvg ist fuer Borkels eigene
-//  NACHTSICHT-Darstellung gemacht. Dort bestimmt lens.png, wo das
-//  verstaerkte Bild liegt, und mask.png ist nur ein Ueberzug: um das
-//  Gehaeuse herum Alpha 77 (= 30 % abgedunkelt), am Rand per Clamp bis
-//  zum Bildschirmrand verlaengert. Beim Waermebild gibt es keine
-//  lens.png-Stufe - das Waermebild fuellt den ganzen Schirm, und nur
-//  der Ueberzug liegt darueber. Ergebnis: schwarze Gehaeuse-Streifen
-//  oben/unten und zwischen den Roehren, ausserhalb davon das Waermebild
-//  mit nur 30 % Abdunklung - "Balken" statt eines geschlossenen Rahmens.
+//  Why the old GPNVG mask showed up as bars:
+//  The mask.png from BorkelRNVG/NVG/gpnvg is made for Borkel's own
+//  NIGHT VISION rendering. There lens.png determines where the
+//  amplified image lies, and mask.png is only an overlay: around the
+//  housing alpha 77 (= darkened by 30 %), extended at the edge by clamp to
+//  the screen border. With thermal there is no
+//  lens.png stage - the thermal image fills the whole screen, and only
+//  the overlay lies on top. Result: black housing stripes
+//  top/bottom and between the tubes, and outside them the thermal image
+//  darkened by only 30 % - "bars" instead of a closed frame.
 //
-//  Loesung hier: Wir erzeugen die Maskentextur selbst aus Werten im
-//  F12-Menue und geben ihr das Seitenverhaeltnis der Kamera. Damit deckt
-//  sie bei Size = 1 genau den Bildschirm ab - egal ob 16:9, 21:9 oder
-//  16:10 -, die Roehren sitzen da, wo die Werte es sagen, und alles
-//  ausserhalb der Roehren ist voll abgedeckt. Gilt mit und ohne
-//  BorkelRNVG, nur fuer die eigene Brille und nur fuer die Kopf-Kamera.
+//  Solution here: we generate the mask texture ourselves from values in the
+//  F12 menu and give it the camera's aspect ratio. That way
+//  at Size = 1 it covers exactly the screen - whether 16:9, 21:9 or
+//  16:10 -, the tubes sit where the values say, and everything
+//  outside the tubes is fully covered. Applies with and without
+//  BorkelRNVG, only for our own goggles and only for the head camera.
 // ---------------------------------------------------------------
+using SPTushonka.Reflection.Patching;
+using System.Reflection;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Comfort.Common;
@@ -44,11 +46,11 @@ namespace GPNVG18ThermalClient
     {
         public const string BrillenId = "66f1c7a2b3d4e5f601a2b3c4";
 
-        // Grundform (Masseinheit: Bildschirmhoehe, Mitte = 0).
-        // Abgeleitet aus BorkelRNVG LensLayouts/quadnods.json (Linsen in
-        // einer 1520x640-Textur: Mitten x 0.2046/0.475/0.525/0.7954,
-        // Radius 0.3875 der Hoehe) mal Borkels Standard-Maskengroesse 1.07
-        // - so sieht die Waermebrille aus wie Borkels GPNVG-18-Nachtsicht.
+        // Base shape (unit: screen height, center = 0).
+        // Derived from BorkelRNVG LensLayouts/quadnods.json (lenses in
+        // a 1520x640 texture: centers x 0.2046/0.475/0.525/0.7954,
+        // radius 0.3875 of the height) times Borkel's default mask size 1.07
+        // - so the thermal goggles look like Borkel's GPNVG-18 night vision.
         private const float GrundRadius = 0.3875f * 1.07f;                       // 0.4146
         private const float GrundAussen = (0.795394737f - 0.5f) * (1520f / 640f) * 1.07f; // 0.7507
         private const float GrundInnen = (0.525f - 0.5f) * (1520f / 640f) * 1.07f;       // 0.0635
@@ -92,20 +94,20 @@ namespace GPNVG18ThermalClient
             Deckkraft = cfg.Bind(s, "8. Housing opacity", 1.0f, new ConfigDescription(
                 "1 = solid black housing, lower values let the thermal image shine through.", new AcceptableValueRange<float>(0f, 1f)));
 
-            // Jede Aenderung in diesem Abschnitt (F12, live) -> beim naechsten Bild neu zeichnen.
+            // Any change in this section (F12, live) -> redraw on the next frame.
             cfg.SettingChanged += (_, a) =>
             {
                 if (a.ChangedSetting.Definition.Section == s) _neuZeichnen = true;
             };
         }
 
-        /// <summary>Nur die Kopf-Kamera und nur, wenn unsere Brille die
-        /// aktive Waermebild-Brille ist. Waermebild-Visiere und die T-7
-        /// bleiben unberuehrt.</summary>
+        /// <summary>Only the head camera and only if our goggles are the
+        /// active thermal goggles. Thermal sights and the T-7
+        /// remain untouched.</summary>
         public static bool Zustaendig(ThermalVision tv)
         {
             if (tv == null || tv.TextureMask == null) return false;
-            if (!ReferenceEquals(CameraManager.Instance.ThermalVision, tv)) return false;
+            if (CameraManager.Instance?.EffectsController?.ThermalVision?.TryCast<ThermalVision>() != tv) return false;
             var id = Singleton<GameWorld>.Instance?.MainPlayer?.ThermalVisionObserver?.Component?.Item?.StringTemplateId;
             return id == BrillenId;
         }
@@ -136,7 +138,7 @@ namespace GPNVG18ThermalClient
             }
 
             tm.Mask = tex;
-            tm.Size = 1f;   // Textur hat Kamera-Seitenverhaeltnis -> deckt genau den Schirm
+            tm.Size = 1f;   // Texture has camera aspect ratio -> covers exactly the screen
             tm.ApplySettings();
         }
 
@@ -170,7 +172,7 @@ namespace GPNVG18ThermalClient
             float i = GrundInnen * g * Abstand.Value;
             float ox = VersatzX.Value, oy = VersatzY.Value;
             float[] mx = { ox - a, ox - i, ox + i, ox + a };
-            // halbe Breite des weichen Randes, mindestens ein halbes Texel
+            // half the width of the soft edge, at least half a texel
             float weich = Mathf.Max(Weichheit.Value * 0.5f, 0.5f / h);
             float deck = Mathf.Clamp01(Deckkraft.Value);
             byte voll = (byte)Mathf.RoundToInt(deck * 255f);
@@ -178,7 +180,7 @@ namespace GPNVG18ThermalClient
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
             {
-                // Zeile 0 der Textur = unterer Bildrand
+                // Row 0 of the texture = bottom edge of the image
                 float dy = (y + 0.5f) / h - 0.5f - oy;
                 int zeile = y * w;
                 if (Mathf.Abs(dy) >= r + weich)
@@ -210,12 +212,17 @@ namespace GPNVG18ThermalClient
         }
     }
 
-    [HarmonyPatch(typeof(ThermalVision), nameof(ThermalVision.SetMaterialProperties))]
-    internal static class MaskePatch
+    internal class MaskePatch : ModulePatch
     {
-        // Postfix: laeuft nach dem Original (und damit nach Borkels Prefix,
-        // der nur die Textur in MaskDescription tauscht). Wir setzen die
-        // TextureMask danach neu - die Reihenfolge der Patches ist egal.
+    	protected override MethodBase GetTargetMethod()
+    	{
+    		return AccessTools.Method(typeof(ThermalVision), nameof(ThermalVision.SetMaterialProperties));
+    	}
+
+        // Postfix: runs after the original (and thus after Borkel's prefix,
+        // which only swaps the texture in MaskDescription). We set the
+        // TextureMask again afterwards - the patch order doesn't matter.
+        [PatchPostfix]
         private static void Postfix(ThermalVision __instance)
         {
             if (Maske.Zustaendig(__instance))

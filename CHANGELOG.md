@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 — 2026-12-23
+
+- Ported to **SPT 5.0.0** (EFT 1.3.5.1, BepInEx 6). This version does **not** run on SPT 4.1; the 4.1 releases stay available on GitHub.
+
 ## 1.1.1 — 2026-11-09
 
 - Forge file verification: client GUID / server metadata aligned. The client

@@ -1,23 +1,23 @@
 // ---------------------------------------------------------------
 //  L3Harris GPNVG-18 Thermal goggles
 //
-//  Eine neue Brille: sieht aus wie die GPNVG-18 (Modell, vier Roehren,
-//  Klappmechanik), zeigt aber das Waermebild der T-7.
+//  New goggles: look like the GPNVG-18 (model, four tubes,
+//  flip mechanism), but show the thermal image of the T-7.
 //
-//  Wie das geht:
-//  Ob der Client Nachtsicht oder Waermebild rendert, haengt NUR am
-//  Elternknoten der Vorlage (Assembly-CSharp, JsonTypes):
+//  How it works:
+//  Whether the client renders night vision or thermal depends ONLY on the
+//  template's parent node (Assembly-CSharp, JsonTypes):
 //    5a2c3a9486f774688b05e574 -> NightVision   (GPNVG-18)
 //    5d21f59b6dbe99052b54ef83 -> ThermalVision (T-7)
-//  Darum wird die T-7 geklont (alle Waermebildwerte stimmen damit
-//  automatisch) und nur das Aussehen der GPNVG-18 draufgelegt:
-//  Modell, Maske "Anvis", Gewicht, Konflikte. Die Maske nutzt bei
-//  beiden Klassen dieselbe Aufzaehlung (NightVisionComponent.EMask).
+//  So the T-7 is cloned (all thermal values are then automatically
+//  correct) and only the looks of the GPNVG-18 are put on top:
+//  model, mask "Anvis", weight, conflicts. The mask uses the same
+//  enum for both classes (NightVisionComponent.EMask).
 //
-//  Damit sie auch auf die Helme/Halterungen passt, wird die neue
-//  Kennung ueberall eingetragen, wo die GPNVG-18 steht - einmal beim
-//  Start und einmal bei der ersten Client-Anfrage, damit auch Helme
-//  anderer Mods (WTT & Co.) erfasst werden, die erst spaeter laden.
+//  So that they also fit helmets/mounts, the new
+//  ID is entered everywhere the GPNVG-18 is listed - once at
+//  startup and once on the first client request, so that helmets from
+//  other mods (WTT & co.) that only load later are covered too.
 // ---------------------------------------------------------------
 using System.Reflection;
 using System.Text.Json;
@@ -43,8 +43,8 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "L3Harris GPNVG-18 Thermal goggles";
     public string Author { get; init; } = "Kaan";
     public List<string>? Contributors { get; init; } = new();
-    public SemanticVersioning.Version Version { get; init; } = new(1, 1, 1);
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1");
+    public SemanticVersioning.Version Version { get; init; } = new(2, 0, 0);
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; } = false;
     public List<string>? Incompatibilities { get; init; } = new();
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; } = new();
@@ -52,7 +52,7 @@ public record ModMetadata : IModMetadata
     public string License { get; init; } = "MIT";
 }
 
-/// <summary>Einstellungen aus config.json neben der DLL.</summary>
+/// <summary>Settings from config.json next to the DLL.</summary>
 public sealed class Einstellungen
 {
     public string Haendler { get; set; } = Brille.Jaeger;
@@ -63,8 +63,8 @@ public sealed class Einstellungen
 
 public static class Brille
 {
-    // Feste Kennungen - duerfen sich nie aendern, sonst verschwinden
-    // gekaufte Brillen aus dem Profil.
+    // Fixed IDs - must never change, otherwise bought
+    // goggles disappear from the profile.
     public const string NeueId = "66f1c7a2b3d4e5f601a2b3c4";
     public const string AngebotId = "66f1c7a2b3d4e5f601a2b3c5";
 
@@ -90,7 +90,7 @@ public static class Brille
             "config.json");
         if (!File.Exists(pfad))
         {
-            quelle = "Standardwerte (keine config.json)";
+            quelle = "defaults (no config.json)";
             return new Einstellungen();
         }
         try
@@ -101,14 +101,14 @@ public static class Brille
         }
         catch (Exception ex)
         {
-            quelle = "config.json unlesbar (" + ex.Message + ") - Standardwerte";
+            quelle = "config.json unreadable (" + ex.Message + ") - defaults";
             return new Einstellungen();
         }
     }
 
-    /// <summary>Traegt die neue Brille ueberall ein, wo die GPNVG-18 steht:
-    /// in Slot-Filtern (Helme, Halterungen) und Konfliktlisten.
-    /// Gibt zurueck, wie viele Stellen neu dazukamen.</summary>
+    /// <summary>Enters the new goggles everywhere the GPNVG-18 is listed:
+    /// in slot filters (helmets, mounts) and conflict lists.
+    /// Returns how many places were newly added.</summary>
     public static (int slots, int konflikte) VerweiseNachziehen(TemplateTable vorlagen)
     {
         var gpnvg = new MongoId(Gpnvg);
@@ -143,8 +143,8 @@ public static class Brille
     }
 }
 
-/// <summary>Beim Serverstart: Brille anlegen, Haendlerangebot, Verweise.
-/// Laeuft vor der Haendlerregistrierung, wie es Item-Mods unter 4.1.6 tun.</summary>
+/// <summary>At server start: create goggles, trader offer, references.
+/// Runs before trader registration, as item mods do under 4.1.6.</summary>
 [Injectable(TypePriority = OnLoadOrder.GameCallbacks + 1)]
 public class BeimStart(
     ISptLogger<BeimStart> logger,
@@ -159,7 +159,7 @@ public class BeimStart(
             if (!vorlagen.Items.TryGetValue(new MongoId(Brille.Gpnvg), out var gpnvg)
                 || gpnvg.Properties is null)
             {
-                logger.Error("[GPNVG-18 Thermal] GPNVG-18 nicht in der Datenbank gefunden.");
+                logger.Error("[GPNVG-18 Thermal] GPNVG-18 not found in the database.");
                 return Task.CompletedTask;
             }
             var g = gpnvg.Properties;
@@ -172,9 +172,9 @@ public class BeimStart(
                 NewItemName = "thermal_l3_gpnvg-18",
                 OverrideProperties = new TemplateItemProperties
                 {
-                    // Aussehen und Handling der GPNVG-18
+                    // Looks and handling of the GPNVG-18
                     Prefab = new Prefab { Path = g.Prefab?.Path ?? "", Rcid = "" },
-                    Mask = g.Mask,             // "Anvis" - vier Roehren
+                    Mask = g.Mask,             // "Anvis" - four tubes
                     MaskSize = g.MaskSize,
                     Weight = g.Weight,
                     Width = g.Width,
@@ -184,8 +184,8 @@ public class BeimStart(
                     CanSellOnRagfair = true
                 },
                 HandbookParentId = Brille.HandbuchSpezial,
-                HandbookPriceRoubles = 480000,     // wie T-7
-                FleaPriceRoubles = 15546666,       // wie T-7
+                HandbookPriceRoubles = 480000,     // like T-7
+                FleaPriceRoubles = 15546666,       // like T-7
                 Locales = new Dictionary<string, LocaleDetails>
                 {
                     ["en"] = new LocaleDetails
@@ -209,20 +209,20 @@ public class BeimStart(
 
             if (!ergebnis.Success)
             {
-                logger.Error("[GPNVG-18 Thermal] Brille nicht angelegt: "
+                logger.Error("[GPNVG-18 Thermal] Goggles not created: "
                              + string.Join("; ", ergebnis.Errors ?? new List<string>()));
                 return Task.CompletedTask;
             }
 
             var cfg = Brille.EinstellungenLesen(out var quelle);
-            var angebot = "kein Haendler";
+            var angebot = "no trader";
             if (cfg.BeimHaendler)
                 angebot = Anbieten(cfg);
 
             var (slots, konflikte) = Brille.VerweiseNachziehen(vorlagen);
-            logger.Success($"[GPNVG-18 Thermal] Angelegt ({Brille.NeueId}). "
-                           + $"Passt in {slots} Halterungen, {konflikte} Konflikte. "
-                           + $"Angebot: {angebot}. Quelle: {quelle}");
+            logger.Success($"[GPNVG-18 Thermal] Created ({Brille.NeueId}). "
+                           + $"Fits {slots} mounts, {konflikte} conflicts. "
+                           + $"Offer: {angebot}. Source: {quelle}");
         }
         catch (Exception ex)
         {
@@ -236,7 +236,7 @@ public class BeimStart(
     {
         var trader = haendler.GetTrader(new MongoId(cfg.Haendler));
         if (trader?.Assort is null)
-            return $"Haendler {cfg.Haendler} nicht gefunden";
+            return $"Trader {cfg.Haendler} not found";
 
         var angebotId = new MongoId(Brille.AngebotId);
         trader.Assort.Items.Add(new Item
@@ -253,13 +253,13 @@ public class BeimStart(
         };
         trader.Assort.LoyalLevelItems[angebotId] = cfg.Stufe;
 
-        return $"{trader.Base?.Nickname ?? cfg.Haendler} Stufe {cfg.Stufe}, {cfg.Preis:N0} Rubel";
+        return $"{trader.Base?.Nickname ?? cfg.Haendler} level {cfg.Stufe}, {cfg.Preis:N0} roubles";
     }
 }
 
-/// <summary>Einmalig bei der ersten Client-Anfrage: Helme und Halterungen
-/// nachziehen, die andere Mods erst nach uns eingehaengt haben.
-/// Beantwortet selbst nie eine Anfrage.</summary>
+/// <summary>Once on the first client request: catch up on helmets and
+/// mounts that other mods only added after us.
+/// Never answers a request itself.</summary>
 [Injectable(InjectionType.Singleton)]
 public class Nachziehen(
     ISptLogger<Nachziehen> logger,
@@ -275,16 +275,16 @@ public class Nachziehen(
             {
                 var (slots, konflikte) = Brille.VerweiseNachziehen(vorlagen);
                 if (slots + konflikte > 0)
-                    logger.Success($"[GPNVG-18 Thermal] Nachgezogen: {slots} weitere Halterungen, "
-                                   + $"{konflikte} Konflikte aus spaeter geladenen Mods.");
+                    logger.Success($"[GPNVG-18 Thermal] Caught up: {slots} more mounts, "
+                                   + $"{konflikte} conflicts from mods loaded later.");
             }
             catch (Exception ex)
             {
-                logger.Error("[GPNVG-18 Thermal] Nachziehen fehlgeschlagen: " + ex.Message);
+                logger.Error("[GPNVG-18 Thermal] Catch-up failed: " + ex.Message);
             }
         }
 
-        return false;   // immer: diese Mod beantwortet keine Anfragen
+        return false;   // always: this mod answers no requests
     }
 
     public Task HandleAsync(MongoId sessionId, HttpContext context,
